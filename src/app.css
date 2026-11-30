@@ -1,0 +1,438 @@
+/* Global CSS — design tokens and shared primitives.
+   The active theme overwrites the --color-* values at runtime via Tauri IPC,
+   so every surface, stroke and shadow below is derived from those colours and
+   adapts automatically between light and dark themes. */
+
+/* ---------------------------------------------------------------------------
+   Theme tokens
+   --------------------------------------------------------------------------- */
+
+:root {
+  --font-ui:
+    'InterVariable', 'Inter', 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei UI', system-ui,
+    sans-serif;
+  --font-mono:
+    'Cascadia Mono', 'JetBrains Mono', 'SF Mono', 'Consolas', ui-monospace, monospace;
+
+  /* User-selectable UI font scale (85–125 %). Every rem-based size follows this. */
+  --ui-font-scale: 1;
+  /* Background wallpaper dim overlay percentage (0–80 %). */
+  --app-bg-dim: 45%;
+  /* Glass tint over the wallpaper; the settings page overrides these. */
+  --glass-tint: 60%;
+  --glass-strong-tint: 72%;
+
+  /* Theme colors (defaults; overridden by the active theme at runtime) */
+  --color-long-round: #A78BFA;
+  --color-short-round: #34D399;
+  --color-focus-round: #22D3EE;
+  --color-background: #121212;
+  --color-background-light: #171717;
+  --color-background-lightest: #262626;
+  --color-foreground: #F5F5F5;
+  --color-foreground-darker: #A3A3A3;
+  --color-foreground-darkest: #8C8C8C;
+  --color-accent: #22D3EE;
+
+  /* Derived chrome tokens — color-mix keeps every layer theme-aware without
+     hardcoded rgba() values that break on light backgrounds. */
+  --color-separator: color-mix(in oklch, var(--color-foreground) 8%, transparent);
+  --color-separator-strong: color-mix(in oklch, var(--color-foreground) 14%, transparent);
+  --color-hover: color-mix(in oklch, var(--color-foreground) 9%, transparent);
+  --color-active: color-mix(in oklch, var(--color-foreground) 15%, transparent);
+
+  /* Surfaces: layered panels that lift off the window background like macOS
+     inspector cards. */
+  --surface-1: color-mix(in oklch, var(--color-background-light) 42%, var(--color-background));
+  --surface-2: color-mix(in oklch, var(--color-background-light) 68%, var(--color-background));
+  --surface-3: color-mix(in oklch, var(--color-background-light) 92%, var(--color-background));
+  --surface-inset: color-mix(in oklch, var(--color-foreground) 4%, transparent);
+  --surface-glow: radial-gradient(
+    120% 120% at 50% -20%,
+    color-mix(in oklch, var(--color-accent) 16%, transparent),
+    transparent 62%
+  );
+
+  /* Hairlines read as real 1px glass edges rather than borders. */
+  --stroke-1: color-mix(in oklch, var(--color-foreground) 8%, transparent);
+  --stroke-2: color-mix(in oklch, var(--color-foreground) 13%, transparent);
+  --stroke-3: color-mix(in oklch, var(--color-foreground) 20%, transparent);
+
+  /* Elevation: tight contact shadow + wide ambient shadow, like native panels. */
+  --shadow-1:
+    0 1px 2px color-mix(in oklch, black 14%, transparent),
+    0 6px 16px color-mix(in oklch, black 10%, transparent);
+  --shadow-2:
+    0 1px 2px color-mix(in oklch, black 16%, transparent),
+    0 12px 32px color-mix(in oklch, black 16%, transparent);
+  --shadow-pop:
+    0 2px 6px color-mix(in oklch, black 18%, transparent),
+    0 18px 44px color-mix(in oklch, black 24%, transparent);
+  --glow-accent:
+    0 0 0 1px color-mix(in oklch, var(--color-accent) 28%, transparent),
+    0 6px 24px color-mix(in oklch, var(--color-accent) 22%, transparent);
+
+  /* Radii — 8/12/16 matching macOS control sizes; pills for grouped controls. */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
+
+  /* Type scale */
+  --text-2xs: 0.625rem;
+  --text-xs: 0.6875rem;
+  --text-sm: 0.75rem;
+  --text-md: 0.8125rem;
+  --text-lg: 0.9375rem;
+  --tracking-caps: 0.09em;
+
+  /* Motion — iOS/macOS style easing curves.
+     --ease-swift: sheets, drawers, view swaps.
+     --ease-out:   hover, colour and opacity fades.
+     --ease-spring: playful pops (toggle knobs, checkmarks, chart bars). */
+  --ease-swift: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --dur-instant: 80ms;
+  --dur-quick: 140ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --dur-slower: 480ms;
+  --transition-default: var(--dur-base) var(--ease-out);
+  --transition-snappy: var(--dur-quick) var(--ease-out);
+  --transition-slow: var(--dur-slower) var(--ease-out);
+  --motion-enter: var(--dur-slow) var(--ease-out);
+  --motion-quick: var(--dur-quick) var(--ease-out);
+
+  /* Optical sizing — adapts letterforms to font-size automatically */
+  font-optical-sizing: auto;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html {
+  font-size: calc(16px * var(--ui-font-scale, 1));
+}
+
+/* ---------------------------------------------------------------------------
+   Custom wallpaper
+   The layout renders a fixed wallpaper layer plus a dim overlay behind the
+   app content. Text-bearing shells turn translucent (glass) when a wallpaper
+   is active so the image reads clearly while panels stay legible.
+   --------------------------------------------------------------------------- */
+
+html.has-bg-image,
+html.has-bg-image body {
+  background-color: transparent;
+}
+
+/* Shells that would otherwise paint an opaque background. */
+html.has-bg-image .window,
+html.has-bg-image .content {
+  background-color: transparent !important;
+}
+
+/* ── Glass surfaces over the wallpaper ─────────────────────────────────── */
+
+html.has-bg-image .sidebar {
+  background: color-mix(in oklch, var(--color-background-light) var(--glass-tint), transparent);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.55);
+  border-right-color: color-mix(in oklch, var(--color-foreground) 12%, transparent);
+}
+
+html.has-bg-image .stage {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--color-background) 30%, transparent),
+      transparent 48%
+    ),
+    radial-gradient(
+      118% 110% at 50% -16%,
+      color-mix(in oklch, var(--round-color) 24%, transparent),
+      transparent 62%
+    ),
+    color-mix(in oklch, var(--color-background-light) var(--glass-tint), transparent);
+  backdrop-filter: blur(34px) saturate(1.6);
+  border-color: color-mix(in oklch, var(--color-foreground) 14%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 12%, transparent),
+    0 24px 60px -24px color-mix(in oklch, black 55%, transparent);
+}
+
+html.has-bg-image .details {
+  background: color-mix(in oklch, var(--color-background-light) var(--glass-tint), transparent);
+  backdrop-filter: blur(28px) saturate(1.55);
+  border-color: color-mix(in oklch, var(--color-foreground) 13%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 9%, transparent),
+    0 24px 60px -28px color-mix(in oklch, black 45%, transparent);
+}
+
+html.has-bg-image .stat-card,
+html.has-bg-image .heat-card,
+html.has-bg-image .chart-card,
+html.has-bg-image .trend-card,
+html.has-bg-image .streak-card,
+html.has-bg-image .collection-card,
+html.has-bg-image .summary-card,
+html.has-bg-image .hero,
+html.has-bg-image .summary,
+html.has-bg-image .picker-group,
+html.has-bg-image .editor-block,
+html.has-bg-image .typography-block,
+html.has-bg-image .background-block,
+html.has-bg-image .timer-block,
+html.has-bg-image .icon-block {
+  background: color-mix(in oklch, var(--color-background-light) var(--glass-strong-tint), transparent) !important;
+  backdrop-filter: blur(22px) saturate(1.5);
+  border-color: color-mix(in oklch, var(--color-foreground) 13%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 8%, transparent),
+    0 18px 44px -26px color-mix(in oklch, black 40%, transparent);
+}
+
+/* Settings content sits on a single glass sheet so every section stays legible
+   regardless of which inner components it uses. */
+html.has-bg-image .content-inner {
+  background: color-mix(in oklch, var(--color-background-light) var(--glass-strong-tint), transparent);
+  backdrop-filter: blur(26px) saturate(1.5);
+  border: 1px solid color-mix(in oklch, var(--color-foreground) 12%, transparent);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 8%, transparent),
+    0 24px 56px -28px color-mix(in oklch, black 45%, transparent);
+  margin-block: 10px;
+}
+
+/* Statistics content gets a lighter global scrim so section headings outside
+   the cards stay readable, while the photo still shows through. */
+html.has-bg-image #stats-panel {
+  background: color-mix(in oklch, var(--color-background-light) var(--glass-tint), transparent) !important;
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+/* Secondary text needs a nudge over glass instead of the usual 0.6–0.72. */
+html.has-bg-image .group-label,
+html.has-bg-image .group-heading,
+html.has-bg-image .desc,
+html.has-bg-image .hint {
+  opacity: 0.85;
+}
+
+html.has-bg-image .header {
+  background: color-mix(in oklch, var(--color-background) var(--glass-strong-tint), transparent) !important;
+  backdrop-filter: blur(22px) saturate(1.5);
+  border-bottom-color: color-mix(in oklch, var(--color-foreground) 12%, transparent);
+}
+
+/* Thin, self-hiding scrollbars — macOS-like. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in oklch, var(--color-foreground) 12%, transparent);
+  border: 3px solid transparent;
+  border-radius: var(--radius-pill);
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in oklch, var(--color-foreground) 24%, transparent);
+}
+
+::selection {
+  background: color-mix(in oklch, var(--color-accent) 32%, transparent);
+}
+
+/* ---------------------------------------------------------------------------
+   Keyframes (available to every scoped component stylesheet)
+   --------------------------------------------------------------------------- */
+
+@keyframes app-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes surface-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes surface-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.995);
+  }
+}
+
+@keyframes symbol-in {
+  from {
+    opacity: 0.4;
+    scale: 0.86;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes icon-fade-in {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-in-start {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes ring-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--color-accent) 28%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in oklch, var(--color-accent) 0%, transparent);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Shared primitives
+   --------------------------------------------------------------------------- */
+
+button {
+  font: inherit;
+  color: inherit;
+  transition:
+    background-color var(--dur-quick) var(--ease-out),
+    border-color var(--dur-quick) var(--ease-out),
+    color var(--dur-quick) var(--ease-out),
+    box-shadow var(--dur-quick) var(--ease-out),
+    transform var(--dur-quick) var(--ease-out);
+}
+
+button:enabled:active {
+  transform: scale(0.97);
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in oklch, var(--color-accent) 70%, transparent);
+  outline-offset: 2px;
+}
+
+/* Standard segmented-control shell used by statistics tabs and filters. */
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-inset);
+  border: 1px solid var(--stroke-1);
+}
+
+/* Reusable card shell. Components add their own padding. */
+.card {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--stroke-1);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  button:enabled:active {
+    transform: none;
+  }
+}
+select option { background-color: var(--color-background-light); color: var(--color-foreground); }

@@ -1,0 +1,15 @@
+{
+  "name": "Now Light",
+  "colors": {
+    "--color-background": "#F5F5F7",
+    "--color-background-light": "#FFFFFF",
+    "--color-background-lightest": "#E9E9EC",
+    "--color-foreground": "#0F0F10",
+    "--color-foreground-darker": "#4B4B4F",
+    "--color-foreground-darkest": "#737378",
+    "--color-accent": "#2563EB",
+    "--color-focus-round": "#2563EB",
+    "--color-short-round": "#0D9488",
+    "--color-long-round": "#6366F1"
+  }
+}

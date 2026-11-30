@@ -1,0 +1,15 @@
+{
+  "name": "Now Dark",
+  "colors": {
+    "--color-background": "#121212",
+    "--color-background-light": "#171717",
+    "--color-background-lightest": "#262626",
+    "--color-foreground": "#F5F5F5",
+    "--color-foreground-darker": "#A3A3A3",
+    "--color-foreground-darkest": "#8C8C8C",
+    "--color-accent": "#22D3EE",
+    "--color-focus-round": "#22D3EE",
+    "--color-short-round": "#34D399",
+    "--color-long-round": "#A78BFA"
+  }
+}

@@ -1,0 +1,24 @@
+.claude/
+.qa/
+.DS_Store
+node_modules/
+npm-debug.log
+npm-debug.log.*
+thumbs.db
+!.gitkeep
+*.pem
+*.key
+*.cert
+*.log
+.svelte-kit/
+build/
+src-tauri/target/
+
+# Internal development notes / personal screenshots / release staging
+/CLAUDE.md
+/Now-实施交接.md
+/功能审查清单.md
+/产品扩展边界讨论.md
+/发布与更新指南.md
+/docs/screenshots/
+/release/
