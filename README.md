@@ -20,12 +20,17 @@
 <p>
   <a href="#为什么选择-now">为什么选择 NOW</a> ·
   <a href="#功能一览">功能一览</a> ·
+  <a href="#界面预览">界面预览</a> ·
   <a href="#下载与安装">下载安装</a> ·
   <a href="#数据与隐私">数据与隐私</a> ·
   <a href="#开发与构建">开发</a>
 </p>
 
 </div>
+
+<img src="docs/screenshots/workspace-dark.jpg" width="100%" alt="NOW 深色主题工作台" />
+
+<p align="center"><sub>你的专注工作台：专栏与会话、实时计时、专注时间线，一屏掌握</sub></p>
 
 ## 不只是一个倒计时器
 
@@ -93,6 +98,12 @@
 
 ### 3. 悬浮计时条：时间就在视线边缘
 
+<div align="center">
+<img src="docs/screenshots/overlay.jpg" width="100%" alt="NOW 悬浮计时条" />
+</div>
+
+<p align="center"><sub>独立透明置顶窗口 · 贴边自动吸附 · 收起为紧凑计时条 · 悬停即可操作</sub></p>
+
 - 独立透明置顶，不必切换窗口就能看到剩余时间和进度。
 - 拖到屏幕边缘 60px 内自动吸附；收起后保持紧凑形态，悬停展开开始 / 暂停、返回主界面和关闭等控件。
 - 位置与吸附边自动保存，重启后恢复；双击可回到主界面，按 `Esc` 关闭。
@@ -122,6 +133,27 @@
 - 支持键盘操作、焦点可见样式与 `aria` 标签。
 - `Esc` 可关闭弹窗和抽屉；系统启用 `prefers-reduced-motion` 时会关闭入场与循环动画。
 - 窄窗口下侧栏自动变为抽屉；宽屏布局自动适配「计时 + 详情」两栏。
+
+## 界面预览
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/stats-heatmap.jpg" width="100%" alt="年度热力图"></td>
+    <td width="50%"><img src="docs/screenshots/stats-collections.jpg" width="100%" alt="专栏分析"></td>
+  </tr>
+  <tr>
+    <td><sub><b>年度热力图</b> · 回看每天的专注节奏</sub></td>
+    <td><sub><b>专栏分析</b> · 逐层查看时间分配与会话明细</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/stats-trend.jpg" width="100%" alt="30 天趋势"></td>
+    <td><img src="docs/screenshots/settings-appearance.jpg" width="100%" alt="外观设置"></td>
+  </tr>
+  <tr>
+    <td><sub><b>30 天趋势</b> · 专注时长、时段分布与连续天数</sub></td>
+    <td><sub><b>外观设置</b> · 主题、字体、壁纸、计时样式与悬浮窗</sub></td>
+  </tr>
+</table>
 
 ## 快速开始
 
@@ -230,7 +262,7 @@ cargo clippy --locked --manifest-path src-tauri/Cargo.toml -- -D warnings
 npm run tauri build -- --bundles nsis --ci
 ```
 
-更完整的开发环境、签名与发布流程见 [开发说明](CONTRIBUTING.md)。
+更完整的开发环境、签名与发布流程见 [开发说明](CONTRIBUTING.md) 和 [发布与更新指南](发布与更新指南.md)；产品取舍与历史验证记录见 [实施交接](Now-实施交接.md)。
 
 ### 项目结构
 
@@ -249,6 +281,7 @@ src-tauri/
   src/tray/               # 托盘图标与菜单
   src/themes/             # 主题加载、保存与热重载
 static/themes/            # 38 套内置主题
+docs/screenshots/         # README 截图
 ```
 
 ## 路线图
@@ -271,10 +304,11 @@ static/themes/            # 38 套内置主题
 - 分享你希望加入的功能或使用场景。
 - 提交 Pull Request，或贡献新的主题。
 
-提交前请运行上面的检查命令；新增中文界面文案时，请同步英文回退文本。更多约定见 [开发说明](CONTRIBUTING.md)。
+改动旧功能前请先查看 [功能审查清单](功能审查清单.md)。提交前请运行上面的检查命令；新增中文界面文案时，请同步英文回退文本。更多约定见 [开发说明](CONTRIBUTING.md)。
 
 ## 致谢
 
+- 早期代码与设计起点来自 [Pomotroid](https://github.com/Splode/pomotroid)（Christopher Murphy，MIT）。
 - 感谢 [Tauri](https://tauri.app)、[Svelte](https://svelte.dev)、[SQLite](https://sqlite.org) 与 [rodio](https://github.com/RustAudio/rodio) 社区。
 - 感谢 Catppuccin、Dracula、Nord、Rosé Pine、Tokyo Night 等主题作者与配色社区。
 
