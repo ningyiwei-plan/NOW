@@ -57,9 +57,12 @@ export function applyTypography(settings: Settings): void {
 /** Panel opacity over a wallpaper: user-adjustable in Settings → Appearance. */
 export function applyGlassOpacity(percent: number): void {
   const root = document.documentElement;
-  const strong = clamp(percent, 40, 100, 72);
-  root.style.setProperty('--glass-tint', `${Math.max(30, strong - 12)}%`);
+  // 0 % removes the tint and the frosted backdrop entirely, letting the
+  // wallpaper read sharp through the panels.
+  const strong = clamp(percent, 0, 100, 72);
+  root.style.setProperty('--glass-tint', `${Math.max(0, strong - 12)}%`);
   root.style.setProperty('--glass-strong-tint', `${strong}%`);
+  root.classList.toggle('glass-clear', strong === 0);
 }
 
 /** Approximate the perceived brightness of a hex colour (0 = black, 1 = white). */

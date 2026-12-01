@@ -14,6 +14,7 @@
 
   const DAYS = 30;
   const BANDS = 6;
+  const bands = Array.from({ length: BANDS }, (_, band) => band);
 
   const locale = $derived(getLocale());
   const monthDay = $derived(
@@ -370,14 +371,14 @@
         <div class="legend">
           <span class="heat-month">{monthLabel}</span>
           {#each [0, 1, 2, 3, 4] as level (level)}
-            <span class="legend-cell" class:l0={level === 0} class:l1={level === 1} class:l2={level === 2} class:l3={level === 3} class:l4={level === 4}></span>
+            <span class="legend-cell level-{level}"></span>
           {/each}
         </div>
       </header>
 
       <div class="heat-body">
         <div class="heat-labels" aria-hidden="true">
-          {#each Array.from({ length: BANDS }, (_, band) => band) as band (band)}
+          {#each bands as band (band)}
             <span>{bandLabel(band)}</span>
           {/each}
         </div>
@@ -387,8 +388,11 @@
           aria-label={m.stats_time_distribution()}
           onpointerleave={() => (tip = null)}
         >
-          {#each days as day (day.key)}
-            {#each Array.from({ length: BANDS }, (_, band) => band) as band (band)}
+          <!-- Row = time band, column = day: the grid fills row-major, so the
+               band loop must be outer for cells to line up with the row labels
+               and the day axis (and with each cell's tooltip / aria-label). -->
+          {#each bands as band (band)}
+            {#each days as day (day.key)}
               {@const rounds = bandTotal(day, band)}
               <span
                 class="cell level-{levelFor(rounds)}"

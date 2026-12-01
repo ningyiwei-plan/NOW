@@ -1,6 +1,6 @@
 [package]
 name = "now"
-version = "0.2.1"
+version = "0.1.1"
 description = "A local-first focus timer with collections and a floating timer"
 authors = ["Now contributors"]
 edition = "2021"

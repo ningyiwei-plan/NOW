@@ -159,7 +159,7 @@
       <input
         class="dim-range"
         type="range"
-        min="40"
+        min="0"
         max="100"
         step="2"
         value={$settings.glass_opacity}

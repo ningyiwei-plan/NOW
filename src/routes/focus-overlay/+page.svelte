@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../../app.css';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
   import { listen, type UnlistenFn } from '@tauri-apps/api/event';
   import { getSettings, getThemes, timerToggle } from '$lib/ipc';
@@ -27,6 +27,21 @@
   /** Custom leading-icon asset URL, loaded only when the user picked one. */
   let customIconUrl = $state<string | null>(null);
   let iconKey = '';
+  /** Edge flash after a countdown ends (completed round, not a skip). */
+  let flashing = $state(false);
+  let flashTimeout: ReturnType<typeof setTimeout> | undefined;
+
+  /** Restart the flash animation even if a previous pulse is still running. */
+  async function flashRound() {
+    if (flashTimeout) clearTimeout(flashTimeout);
+    flashing = false;
+    await tick();
+    flashing = true;
+    flashTimeout = setTimeout(() => {
+      flashing = false;
+      flashTimeout = undefined;
+    }, 2600);
+  }
 
   $effect(() => {
     const key = $settings.overlay_icon_image;
@@ -224,6 +239,15 @@
       .then((unlisten) => cleanups.push(unlisten))
       .catch(() => {});
 
+    // The countdown just ended: flash the edge so the floating timer draws the
+    // eye even when the sound is muted or the desktop notification is missed.
+    void listen<{ skipped: boolean; round_type: string }>('timer:round-complete', ({ payload }) => {
+      if (disposed || payload.skipped) return;
+      void flashRound();
+    })
+      .then((unlisten) => cleanups.push(unlisten))
+      .catch(() => {});
+
     const refresh = () => {
       if (!document.hidden) timer.refresh();
     };
@@ -233,6 +257,7 @@
       disposed = true;
       document.removeEventListener('visibilitychange', refresh);
       timer.close();
+      if (flashTimeout) clearTimeout(flashTimeout);
       for (const unlisten of cleanups) unlisten();
     };
   });
@@ -256,6 +281,7 @@
   <div
     class="pill"
     class:compact={!showControls}
+    class:flash={flashing}
     style:--round={roundColor}
     style:border-width={`${$settings.overlay_border_width}px`}
     style:--glyph-size={`${$settings.overlay_icon_size}px`}
@@ -555,5 +581,14 @@
   .transport {background:var(--round);color:var(--color-background-light)}
   .controls .transport:hover {background:color-mix(in srgb,var(--round) 88%,var(--color-foreground));color:var(--color-background-light)}
   .progress {inset-inline:12px;bottom:3px;height:2px}
+  /* Countdown ended: pulse the edge with the active round colour. */
+  .pill.flash {animation:round-flash 800ms var(--ease-out) 3}
+  @keyframes round-flash {
+    0%,100% {border-color:color-mix(in oklch,var(--color-foreground) 12%,transparent);box-shadow:0 3px 8px #0003,inset 0 1px 0 #ffffff24}
+    30% {border-color:color-mix(in oklch,var(--round) 88%,white);box-shadow:0 0 0 3px color-mix(in oklch,var(--round) 45%,transparent),0 0 8px color-mix(in oklch,var(--round) 80%,transparent),inset 0 0 10px color-mix(in oklch,var(--round) 30%,transparent)}
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pill.flash {animation:none;border-color:color-mix(in oklch,var(--round) 88%,white);box-shadow:0 0 0 3px color-mix(in oklch,var(--round) 45%,transparent),0 0 8px color-mix(in oklch,var(--round) 70%,transparent),inset 0 0 10px color-mix(in oklch,var(--round) 25%,transparent)}
+  }
   @media(prefers-reduced-motion:reduce){.pill,.controls,.glyph-chip {transition:none;animation:none}}
 </style>

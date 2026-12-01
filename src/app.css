@@ -247,6 +247,32 @@ html.has-bg-image .header {
   border-bottom-color: color-mix(in oklch, var(--color-foreground) 12%, transparent);
 }
 
+/* 0 % panel opacity means "no panel": drop the frosted backdrop as well, so the
+   wallpaper is not blurred behind a surface whose tint is fully transparent. */
+html.glass-clear.has-bg-image .sidebar,
+html.glass-clear.has-bg-image .stage,
+html.glass-clear.has-bg-image .details,
+html.glass-clear.has-bg-image .stat-card,
+html.glass-clear.has-bg-image .heat-card,
+html.glass-clear.has-bg-image .chart-card,
+html.glass-clear.has-bg-image .trend-card,
+html.glass-clear.has-bg-image .streak-card,
+html.glass-clear.has-bg-image .collection-card,
+html.glass-clear.has-bg-image .summary-card,
+html.glass-clear.has-bg-image .hero,
+html.glass-clear.has-bg-image .summary,
+html.glass-clear.has-bg-image .picker-group,
+html.glass-clear.has-bg-image .editor-block,
+html.glass-clear.has-bg-image .typography-block,
+html.glass-clear.has-bg-image .background-block,
+html.glass-clear.has-bg-image .timer-block,
+html.glass-clear.has-bg-image .icon-block,
+html.glass-clear.has-bg-image .content-inner,
+html.glass-clear.has-bg-image #stats-panel,
+html.glass-clear.has-bg-image .header {
+  backdrop-filter: none !important;
+}
+
 /* Thin, self-hiding scrollbars — macOS-like. */
 ::-webkit-scrollbar {
   width: 10px;

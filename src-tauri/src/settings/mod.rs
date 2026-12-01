@@ -262,7 +262,7 @@ pub fn load(conn: &Connection) -> Result<Settings> {
         overlay_icon_size: parse_u32(&map, "overlay_icon_size", d.overlay_icon_size).clamp(12, 28),
         overlay_icon_padding: parse_u32(&map, "overlay_icon_padding", d.overlay_icon_padding)
             .clamp(0, 14),
-        glass_opacity: parse_u32(&map, "glass_opacity", d.glass_opacity).clamp(40, 100),
+        glass_opacity: parse_u32(&map, "glass_opacity", d.glass_opacity).clamp(0, 100),
         tick_sounds_during_work: parse_bool(&map, "tick_sounds_work", d.tick_sounds_during_work),
         tick_sounds_during_break: parse_bool(&map, "tick_sounds_break", d.tick_sounds_during_break),
         timer_mode: match map.get("timer_mode").map(String::as_str) {
@@ -499,6 +499,16 @@ mod tests {
         save_setting(&conn, "volume", "50").unwrap();
         let s = load(&conn).unwrap();
         assert!((s.volume - 0.5).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn glass_opacity_allows_zero_and_clamps_to_full_range() {
+        let conn = setup();
+        seed_defaults(&conn).unwrap();
+        save_setting(&conn, "glass_opacity", "0").unwrap();
+        assert_eq!(load(&conn).unwrap().glass_opacity, 0);
+        save_setting(&conn, "glass_opacity", "120").unwrap();
+        assert_eq!(load(&conn).unwrap().glass_opacity, 100);
     }
 
     #[test]

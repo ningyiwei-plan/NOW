@@ -444,6 +444,17 @@ fn listen_events(
                     "[timer] round complete type={completed_round} skipped={was_skipped} elapsed={completed_elapsed}s"
                 );
 
+                // A completed (not skipped) round is the countdown-end moment.
+                // The floating timer uses this to flash its edge, independently
+                // of the audio cue and the desktop notification.
+                let _ = app.emit(
+                    "timer:round-complete",
+                    serde_json::json!({
+                        "skipped": was_skipped,
+                        "round_type": &completed_round,
+                    }),
+                );
+
                 let session_id = {
                     let mut state = shared.lock().unwrap();
                     state.pending = true;

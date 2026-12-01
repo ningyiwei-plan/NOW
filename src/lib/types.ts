@@ -75,7 +75,7 @@ export interface Settings {
   overlay_icon_size: number;
   /** Padding of the coloured chip behind the floating-timer icon (0–14 px). */
   overlay_icon_padding: number;
-  /** Panel opacity over a wallpaper, in percent (40–100). */
+  /** Panel opacity over a wallpaper, in percent (0–100). */
   glass_opacity: number;
   language: string; // 'auto' | 'en' | 'es' | 'fr' | 'de' | 'ja'
   verbose_logging: boolean;
