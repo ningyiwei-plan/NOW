@@ -1,6 +1,6 @@
 {
   "name": "now",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Now — a local-first focus workspace for Windows with collections, a floating timer, and drill-down focus stats.",
   "license": "MIT",
   "type": "module",
