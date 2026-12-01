@@ -352,6 +352,35 @@ pub fn save_setting(conn: &Connection, key: &str, value: &str) -> Result<()> {
     Ok(())
 }
 
+/// Whether the tray icon must exist for the current settings.
+///
+/// The icon is needed whenever any tray-dependent feature is active: the
+/// persistent icon itself, minimizing to the tray, or closing to the tray.
+/// Without it there would be no way to restore a hidden window.
+pub fn tray_required(settings: &Settings) -> bool {
+    settings.tray_icon_enabled || settings.min_to_tray || settings.min_to_tray_on_close
+}
+
+/// Keep tray-dependent settings consistent after a single setting write.
+///
+/// - Turning the tray icon off also turns off the features that would
+///   otherwise hide the only window with no icon to restore it from.
+/// - Turning close-to-tray on implicitly turns the tray icon on, so the
+///   option works on its own without a second trip through the UI.
+pub fn normalize_tray_settings(conn: &Connection, key: &str, value: &str) -> Result<()> {
+    match (key, value) {
+        ("tray_icon_enabled", "false") => {
+            save_setting(conn, "min_to_tray", "false")?;
+            save_setting(conn, "min_to_tray_on_close", "false")?;
+        }
+        ("min_to_tray_on_close", "true") => {
+            save_setting(conn, "tray_icon_enabled", "true")?;
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 pub fn get_setting(conn: &Connection, key: &str) -> Option<String> {
     conn.query_row(
         "SELECT value FROM settings WHERE key = ?1",
@@ -626,6 +655,72 @@ mod tests {
         let s = load(&conn).unwrap();
         assert_eq!(s.ui_font_scale, 85, "font scale must clamp to 85");
         assert_eq!(s.background_dim, 0);
+    }
+
+    #[test]
+    fn close_to_tray_enabling_turns_on_the_tray_icon() {
+        let conn = setup();
+        seed_defaults(&conn).unwrap();
+        assert!(!load(&conn).unwrap().tray_icon_enabled);
+
+        save_setting(&conn, "min_to_tray_on_close", "true").unwrap();
+        normalize_tray_settings(&conn, "min_to_tray_on_close", "true").unwrap();
+
+        let s = load(&conn).unwrap();
+        assert!(
+            s.tray_icon_enabled,
+            "close-to-tray needs a tray icon to restore the window"
+        );
+        assert!(s.min_to_tray_on_close);
+    }
+
+    #[test]
+    fn turning_off_the_tray_icon_clears_tray_dependent_features() {
+        let conn = setup();
+        seed_defaults(&conn).unwrap();
+        save_setting(&conn, "tray_icon_enabled", "true").unwrap();
+        save_setting(&conn, "min_to_tray", "true").unwrap();
+        save_setting(&conn, "min_to_tray_on_close", "true").unwrap();
+
+        save_setting(&conn, "tray_icon_enabled", "false").unwrap();
+        normalize_tray_settings(&conn, "tray_icon_enabled", "false").unwrap();
+
+        let s = load(&conn).unwrap();
+        assert!(!s.tray_icon_enabled);
+        assert!(
+            !s.min_to_tray && !s.min_to_tray_on_close,
+            "no tray-dependent feature may outlive the tray icon"
+        );
+    }
+
+    #[test]
+    fn unrelated_setting_does_not_change_tray_settings() {
+        let conn = setup();
+        seed_defaults(&conn).unwrap();
+        save_setting(&conn, "min_to_tray", "true").unwrap();
+        normalize_tray_settings(&conn, "tray_icon_enabled", "true").unwrap();
+        normalize_tray_settings(&conn, "always_on_top", "true").unwrap();
+
+        let s = load(&conn).unwrap();
+        assert!(s.min_to_tray);
+        assert!(!s.min_to_tray_on_close);
+    }
+
+    #[test]
+    fn tray_required_when_any_tray_feature_is_on() {
+        let mut s = Settings::default();
+        assert!(!tray_required(&s));
+
+        s.tray_icon_enabled = true;
+        assert!(tray_required(&s));
+
+        s.tray_icon_enabled = false;
+        s.min_to_tray = true;
+        assert!(tray_required(&s));
+
+        s.min_to_tray = false;
+        s.min_to_tray_on_close = true;
+        assert!(tray_required(&s));
     }
 
     #[test]

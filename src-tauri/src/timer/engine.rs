@@ -720,7 +720,10 @@ mod tests {
     fn finish_early_reports_elapsed_less_than_total() {
         let (handle, rx) = spawn(30, TICK);
         handle.send(TimerCommand::Start);
-        std::thread::sleep(TICK * 3 + TICK / 2);
+        // Five ticks' worth of sleep leaves headroom for scheduler jitter while
+        // still asserting that early Finish reports at least three elapsed
+        // "seconds" (one second == one tick in this harness).
+        std::thread::sleep(TICK * 5);
         handle.send(TimerCommand::Finish);
 
         let finished = loop {

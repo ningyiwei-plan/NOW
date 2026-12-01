@@ -54,6 +54,17 @@ fn log_targets() -> Vec<Target> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Single-instance must be registered before every other plugin. When a
+        // second launch happens — common once the first window is hidden in the
+        // tray — reveal the existing window instead of starting a second app
+        // with its own timer and tray icon.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+        }))
         .plugin(
             LogBuilder::new()
                 .targets(log_targets())
@@ -164,15 +175,15 @@ pub fn run() {
             );
             app.manage(timer);
 
-            // Create initial tray icon if tray_icon_enabled is on, or if an
-            // existing user has min_to_tray enabled (backwards compatibility).
+            // Create the initial tray icon whenever any tray-dependent feature
+            // is on: the persistent icon, minimize-to-tray, or close-to-tray.
             //
             // On Linux, TrayIconBuilder::build() can block the main thread
             // indefinitely on KDE Plasma 6 / Wayland while waiting for the
             // StatusNotifierWatcher D-Bus service to respond.  Spawning on a
             // background thread lets setup() return so the event loop starts
             // and the window can appear while the tray registers asynchronously.
-            if initial_settings.tray_icon_enabled || initial_settings.min_to_tray {
+            if settings::tray_required(&initial_settings) {
                 #[cfg(target_os = "linux")]
                 {
                     let app_handle = app.handle().clone();
@@ -329,22 +340,30 @@ pub fn run() {
             let db_for_close = db.clone();
             let win_for_close = main_window.clone();
             let app_for_close = app.handle().clone();
+            let tray_for_close = Arc::clone(&tray_state);
             let db_for_pos = db.clone();
             let win_for_pos = main_window.clone();
             main_window.on_window_event(move |event| {
                 match event {
                     tauri::WindowEvent::CloseRequested { api, .. } => {
-                        let hide = db_for_close
+                        let close_to_tray = db_for_close
                             .lock()
                             .ok()
                             .and_then(|conn| settings::load(&conn).ok())
                             .map(|s| s.min_to_tray_on_close)
                             .unwrap_or(false);
-                        if hide {
+                        let tray_available = tray_for_close
+                            .icon
+                            .lock()
+                            .map(|icon| icon.is_some())
+                            .unwrap_or(false);
+                        if tray::should_hide_on_close(close_to_tray, tray_available) {
+                            log::info!("[window] close requested — hiding to tray");
                             api.prevent_close();
                             let _ = win_for_close.hide();
                         } else {
                             // Main window is truly closing — close child windows if open.
+                            log::info!("[window] close requested — quitting");
                             for label in ["settings", "stats", focus_window::LABEL] {
                                 if let Some(win) = app_for_close.get_webview_window(label) {
                                     let _ = win.close();

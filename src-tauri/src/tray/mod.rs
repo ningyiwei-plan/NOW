@@ -141,6 +141,16 @@ fn tray_window_action(is_visible: bool, is_minimized: bool) -> TrayWindowAction 
     }
 }
 
+/// Whether a close request should hide the main window instead of quitting.
+///
+/// Hiding is only safe when the user enabled close-to-tray **and** a tray icon
+/// actually exists to restore the window from. If the icon could not be
+/// created (for example the Linux appindicator library is missing), the close
+/// proceeds normally so the app can never end up invisible and unreachable.
+pub fn should_hide_on_close(close_to_tray: bool, tray_available: bool) -> bool {
+    close_to_tray && tray_available
+}
+
 // ---------------------------------------------------------------------------
 // Tray lifecycle
 // ---------------------------------------------------------------------------
@@ -669,5 +679,16 @@ mod tests {
     #[test]
     fn tray_click_restores_hidden_window() {
         assert_eq!(tray_window_action(false, false), TrayWindowAction::Restore);
+    }
+
+    #[test]
+    fn close_hides_only_with_setting_and_tray_icon() {
+        assert!(should_hide_on_close(true, true));
+        assert!(
+            !should_hide_on_close(true, false),
+            "no tray icon means no way back — close normally"
+        );
+        assert!(!should_hide_on_close(false, true));
+        assert!(!should_hide_on_close(false, false));
     }
 }

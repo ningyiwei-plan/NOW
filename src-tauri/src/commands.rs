@@ -270,14 +270,11 @@ pub fn settings_set(
             log::error!("[settings] failed to save '{key}': {e}");
             e.to_string()
         })?;
-        // When SIT is turned off, cascade-reset the dependent tray settings so
-        // the close-to-tray handler cannot hide the window with no icon to
-        // restore from.
-        if key == "tray_icon_enabled" && value == "false" {
-            settings::save_setting(&conn, "min_to_tray", "false").map_err(|e| e.to_string())?;
-            settings::save_setting(&conn, "min_to_tray_on_close", "false")
-                .map_err(|e| e.to_string())?;
-        }
+        // Keep tray-dependent settings consistent: turning the tray icon off
+        // also turns off close/minimize to tray, and turning close-to-tray on
+        // implicitly turns the tray icon on (otherwise the hidden window could
+        // never be restored).
+        settings::normalize_tray_settings(&conn, &key, &value).map_err(|e| e.to_string())?;
         settings::load(&conn).map_err(|e| {
             log::error!("[settings] failed to reload after save: {e}");
             e.to_string()
@@ -342,12 +339,15 @@ pub fn settings_set(
         }
     }
 
-    // Create or destroy the tray when tray_icon_enabled or min_to_tray changes.
-    // The tray exists when either flag is true.
+    // Create or destroy the tray when any tray-dependent setting changes.
+    // The tray exists while the icon, minimize-to-tray or close-to-tray is on.
     // On Linux, spawn tray creation on a background thread to avoid blocking
     // the main thread on KDE Plasma 6 / Wayland (D-Bus StatusNotifier hang).
-    if matches!(key.as_str(), "tray_icon_enabled" | "min_to_tray") {
-        if new_settings.tray_icon_enabled || new_settings.min_to_tray {
+    if matches!(
+        key.as_str(),
+        "tray_icon_enabled" | "min_to_tray" | "min_to_tray_on_close"
+    ) {
+        if settings::tray_required(&new_settings) {
             #[cfg(target_os = "linux")]
             {
                 let app_handle = app.clone();

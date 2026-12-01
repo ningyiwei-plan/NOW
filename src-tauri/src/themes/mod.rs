@@ -429,10 +429,7 @@ mod tests {
             .unwrap_or_else(|_| std::path::PathBuf::from("."))
             .join("target")
             .join("test-tmp");
-        let dir = base.join(format!(
-            "now-themes-{}-{tag}-{nanos}",
-            std::process::id()
-        ));
+        let dir = base.join(format!("now-themes-{}-{tag}-{nanos}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         dir
     }
